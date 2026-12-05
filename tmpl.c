@@ -8,6 +8,9 @@
 
 // headers
 #include "tmpl.h"
+#include "main.h"
+#include "seg7.h"
+#include <stdbool.h>
 
 // forward declarations
 static void poll_switches ( void );
@@ -56,61 +59,42 @@ device_state =
 };
 
 // player data 
-player players[PLAYER_QUANTITY]  =
-{
-
+player players[PLAYER_QUANTITY]  = {
 	// player A's data
-	[PLAYER_A] =
-	{
-
+	[PLAYER_A] = {
 		// player A's maps
-		.maps =
-		{
-
+		.maps = {
 			// player A's ship map is empty when the game starts
-			[SHIP] =
-			{
-				.horizontal = 
-				{ 
+			[SHIP] = {
+				.horizontal = {
 					{ STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, },
 					{ STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, },
 					{ STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, },
 				},
-				.vertical =
-				{
+				.vertical = {
 					{ STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, },
 					{ STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, STILL, },
 				},
 			},
-
 			// player A's shot map is empty when the game starts
-			[SHOT] =
-			{
+			[SHOT] = {
 				.horizontal = { 0 },
 				.vertical   = { 0 },
 			}
 		}
 		
 	},
-
 	// Player B's data
-	[PLAYER_B] =
-	{
-
+	[PLAYER_B] = {
 		// player B's maps
-		.maps =
-		{
-
+		.maps = {
 			// player B's ship map is empty when the game starts
-			[SHIP] =
-			{
+			[SHIP] = {
 				.horizontal = { 0 },
 				.vertical   = { 0 },
 			},
-
 			// player B's shot map is empty when the game starts
-			[SHOT] =
-			{
+			[SHOT] = {
 				.horizontal = { 0 },
 				.vertical   = { 0 },
 			}
@@ -118,8 +102,7 @@ player players[PLAYER_QUANTITY]  =
 	},
 };
 
-extern void input_poll ( void )
-{
+extern void input_poll ( void ) {
 
 	// poll the switches
 	poll_switches();
@@ -134,8 +117,7 @@ extern void input_poll ( void )
 	return;
 }
 
-static void poll_switches ( void )
-{
+static void poll_switches ( void ) {
 
 	// todo: store the state of the switches in device_state.sw
 	//
@@ -144,8 +126,7 @@ static void poll_switches ( void )
 	return;
 }
 
-static void poll_potentiometers ( void )
-{
+static void poll_potentiometers ( void ) {
 
 	// todo: iterate through each potentiometer and store the value in the corresponding index of device_state._pa
 	//
@@ -154,8 +135,7 @@ static void poll_potentiometers ( void )
 	return;
 }
 
-extern void timer_step ( void )
-{
+extern void timer_step ( void ) {
 
 	// todo: call this function from the SysTick handler
 	//
@@ -167,8 +147,7 @@ extern void timer_step ( void )
 	return;
 }
 
-extern void draw_board ( map _map )
-{
+extern void draw_board ( map _map ) {
 
 	// initialized data
 	unsigned char _board[8] = { 0 };
@@ -230,8 +209,7 @@ extern void draw_board ( map _map )
 	return;
 }
 
-extern void game_logic ( void )
-{
+extern void game_logic ( void ){
 
 	// static data
 	static int state = STATE_START;
@@ -240,8 +218,7 @@ extern void game_logic ( void )
 	_pfn_states[state]();
 
 	// state transition
-	switch (state)
-	{
+	switch (state){
 		case STATE_START:
 			if ( device_state.pc10 )
 				state = STATE_P1_PLACE;
@@ -303,8 +280,7 @@ extern void game_logic ( void )
 	return;
 }
 
-void state_start ( void ) 
-{
+void state_start ( void ) {
 
 	// todo
 	//
@@ -313,8 +289,7 @@ void state_start ( void )
 	return;
 }
 
-void state_p1_place ( void ) 
-{
+void state_p1_place ( void ) {
 
 	// todo
 	//
@@ -323,8 +298,7 @@ void state_p1_place ( void )
 	return;
 }
 
-void state_p2_place ( void ) 
-{
+void state_p2_place ( void ) {
 
 	// todo
 	//
@@ -333,8 +307,7 @@ void state_p2_place ( void )
 	return;
 }
 
-void state_p1_turn ( void ) 
-{
+void state_p1_turn ( void ) {
 
 	// todo
 	//
@@ -343,8 +316,7 @@ void state_p1_turn ( void )
 	return;
 }
 
-void state_p2_turn ( void ) 
-{
+void state_p2_turn ( void ) {
 
 	// todo
 	//
@@ -353,8 +325,7 @@ void state_p2_turn ( void )
 	return;
 }
 
-void state_result ( void ) 
-{
+void state_result ( void ) {
 
 	// todo
 	//
