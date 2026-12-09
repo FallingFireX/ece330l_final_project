@@ -56,7 +56,9 @@ static uint8_t next_miss_mask[8] = {0};
 
 static char message_buffer[MESSAGE_BUFFER_SIZE] = {0};
 static size_t message_length = 0;
-static int message_offset = -8;
+/* Start fully on-screen (not -8) so the title is visible immediately
+ * instead of leaving the display blank for the first few seconds. */
+static int message_offset = 0;
 static unsigned int message_last_update = 0;
 
 static bool shot_fired = false;
@@ -85,15 +87,15 @@ struct
 	volatile unsigned int time;     // the time (in ms) since the board started (incremented by timer interrupt)
 	unsigned int placement_error_time;
 	bool button_pressed;
-} 
+}
 device_state =
 {
 	.sw   = 0,
 	.ld   = 0,
 	.pc10 = false,
 	.pc11 = false,
-	._pa  = 
-	{ 
+	._pa  =
+	{
 		0, // <- PA1
 		0, // <- PA2
 		0, // <- PA3
@@ -115,9 +117,6 @@ player players[PLAYER_QUANTITY] = {0};
  */
 static void display_refresh(void)
 {
-    // Turn off all digits before changing segment outputs.
-    GPIOE->ODR = 0xFF00;
-
     // Get the current digit's segment pattern.
     uint8_t pattern = display_buffer[display_digit];
 
@@ -127,11 +126,14 @@ static void display_refresh(void)
         pattern &= ~miss_mask[display_digit];
     }
 
-    // Output the segment pattern.
-    GPIOE->ODR = 0xFF00 | ((~pattern) & 0x00FF);
+    // Present the segment data and select this digit (active-low), keeping
+    // every other digit select high.
+    GPIOE->ODR = (0xFF00 | ((~pattern) & 0x00FF)) & ~(1U << (display_digit + 8));
 
-    // Enable the current digit.
-    GPIOE->ODR &= ~(1U << (display_digit + 8));
+    // Latch the character into the selected digit by driving all digit
+    // selects high. This matches the seg7 library's proven sequence; without
+    // it the latch captures "all segments off" and the display stays blank.
+    GPIOE->ODR |= 0xFF00;
 
     // Advance to the next digit.
     display_digit++;
@@ -181,11 +183,16 @@ static void poll_switches(void)
     device_state.pc10 = !(pins & GPIO_PIN_10);
     device_state.pc11 = !(pins & GPIO_PIN_11);
 
-    // Remove the button pins from the switch value.
-    device_state.sw = (uint16_t)(pins & ~(GPIO_PIN_10 | GPIO_PIN_11));
+    // Remove the button pins and the pins that are not switches.
+    // PC0 is OTG_FS_PowerSwitchOn (driven high by firmware), and
+    // PC3/PC7/PC10/PC12 belong to the audio (SPI2/I2S3) alternate functions.
+    device_state.sw = (uint16_t)(pins & ~(GPIO_PIN_0 | GPIO_PIN_3 | GPIO_PIN_7
+                                          | GPIO_PIN_10 | GPIO_PIN_11 | GPIO_PIN_12));
 
-    // PC0 selects the map orientation.
-    device_state.cursor_vertical = (device_state.sw & GPIO_PIN_0) != 0;
+    // PC0 cannot select the orientation: it is driven high by the USB power
+    // switch, so it always reads 1 and would force the vertical map forever.
+    // Use an architecture switch instead, on PC2 (input, active-high).
+    device_state.cursor_vertical = (device_state.sw & GPIO_PIN_2) != 0;
 }
 
 /**
@@ -513,7 +520,9 @@ static void state_start(void)
 
 static void state_p1_place(void)
 {
-    draw_cursor(players[PLAYER_A].maps[SHIP]);
+	store_message("PLAYER 1");
+
+	draw_cursor(players[PLAYER_A].maps[SHIP]);
 
     if (button_pressed())
     {
@@ -526,7 +535,8 @@ static void state_p1_place(void)
 
 static void state_p2_place(void)
 {
-    draw_cursor(players[PLAYER_B].maps[SHIP]);
+	store_message("PLAYER 2");
+	draw_cursor(players[PLAYER_B].maps[SHIP]);
 
     if (button_pressed())
     {
@@ -541,7 +551,8 @@ static void state_p2_place(void)
 
 static void state_p1_turn(void)
 {
-    draw_cursor(players[PLAYER_A].maps[SHOT]);
+	store_message("PLAYER 1");
+	draw_cursor(players[PLAYER_A].maps[SHOT]);
 
     if (button_pressed())
     {
@@ -566,7 +577,8 @@ static void state_p1_turn(void)
 
 static void state_p2_turn(void)
 {
-    draw_cursor(players[PLAYER_B].maps[SHOT]);
+	store_message("PLAYER 2");
+	draw_cursor(players[PLAYER_B].maps[SHOT]);
 
     if (button_pressed())
     {
@@ -738,6 +750,13 @@ static bool fire_shot(player *attacker, player *defender)
 static bool player_has_won(player *attacker)
 {
     unsigned char hits = 0;
+    if(attacker.equals(&players[PLAYER_A])){
+    	store_message("PLAYER 1 WON!!");
+    }
+    else{
+    	store_message("PLAYER 2 WON!!");
+    }
+
 
     for (int row = 0; row < 3; row++)
     {
@@ -885,7 +904,8 @@ static void store_message(const char *p_message)
     message_buffer[length] = '\0';
 
     message_length = length;
-    message_offset = -8;
+    /* Restart fully on-screen so the new message is visible immediately. */
+    message_offset = 0;
     message_last_update = device_state.time;
 }
 
